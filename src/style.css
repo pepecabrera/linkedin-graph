@@ -9,6 +9,9 @@
   font: 400 15px/1.5 'Inter Variable', system-ui, sans-serif;
   font-feature-settings: 'cv11', 'ss03';
 }
+/* En el CSS y no desde JS: al compilar, light-dark() solo sigue los color-scheme declarados aquí. */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100dvh; overflow: hidden; background: var(--paper); color: var(--ink); }

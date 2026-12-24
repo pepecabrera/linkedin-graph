@@ -24,12 +24,12 @@ const hiddenRoles = new Set<RoleId>()
 // El tema del sistema manda hasta que se elige otro.
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 const isDark = () => (localStorage.getItem('theme') ?? (systemDark.matches ? 'dark' : 'light')) === 'dark'
-document.documentElement.style.colorScheme = localStorage.getItem('theme') ?? ''
+document.documentElement.dataset.theme = localStorage.getItem('theme') ?? ''
 
 const graph = createGraph($('graph'), select)
 
 function applyTheme() {
-  document.documentElement.style.colorScheme = localStorage.getItem('theme') ?? ''
+  document.documentElement.dataset.theme = localStorage.getItem('theme') ?? ''
   $('theme').ariaLabel = $('theme').title = isDark() ? 'Usar modo claro' : 'Usar modo oscuro'
   $('theme').classList.toggle('dark', isDark())
   graph.setTheme()
