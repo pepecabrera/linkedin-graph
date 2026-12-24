@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://localhost:*" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23808088' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='4' fill='%23808088'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='6' transform='rotate(35 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='6' transform='rotate(-35 16 16)'/%3E%3C/svg%3E" />
+    <title>Átomos: tu red de LinkedIn</title>
+  </head>
+  <body class="landing">
+    <div id="graph" aria-hidden="true"></div>
+
+    <main id="intro">
+      <h1>Tu red de LinkedIn, átomo a átomo</h1>
+      <p>Cada empresa es un núcleo. Las personas que conoces allí, sus electrones.</p>
+      <div class="actions">
+        <button id="open" class="primary">Elegir Connections.csv</button>
+        <button id="demo">Explorar con datos ficticios</button>
+      </div>
+      <p class="hint">También puedes soltar el archivo en cualquier parte. Se lee en tu navegador y no se envía a ningún servidor.</p>
+      <details>
+        <summary>Cómo conseguir el archivo</summary>
+        <ol>
+          <li>En LinkedIn, abre Ajustes y privacidad, y entra en Privacidad de los datos.</li>
+          <li>Elige Obtener una copia de tus datos y marca Contactos.</li>
+          <li>Descarga el archivo cuando LinkedIn te avise por correo y, si viene en un ZIP, descomprímelo.</li>
+        </ol>
+      </details>
+    </main>
+    <input id="file" type="file" accept=".csv,text/csv" hidden />
+
+    <div id="hud" hidden>
+      <section id="search">
+        <input id="query" type="search" placeholder="Buscar contactos" aria-label="Buscar por nombre, empresa o cargo" autocomplete="off" />
+        <div id="results"></div>
+      </section>
+      <fieldset id="modes">
+        <legend class="sr-only">Agrupar por</legend>
+        <label><input type="radio" name="mode" value="company" checked /><span>Empresa</span></label>
+        <label><input type="radio" name="mode" value="role" /><span>Cargo</span></label>
+        <label><input type="radio" name="mode" value="year" /><span>Año</span></label>
+      </fieldset>
+      <details id="roles" open>
+        <summary>Tipos de cargo</summary>
+        <div id="role-list"></div>
+      </details>
+      <section id="timeline" aria-label="Línea temporal">
+        <button id="play" class="icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="when-paused" d="m7 4 13 8-13 8z" /><path class="when-playing" d="M8 5v14M16 5v14" /></svg>
+        </button>
+        <div id="track">
+          <svg id="histogram" preserveAspectRatio="none" aria-hidden="true"><path /></svg>
+          <input id="until" type="range" min="0" step="1" aria-label="Mostrar contactos hasta" />
+        </div>
+        <output id="moment"></output>
+      </section>
+      <aside id="card" aria-label="Detalle" hidden></aside>
+    </div>
+
+    <!-- Iconos de Lucide (licencia ISC) -->
+    <nav id="tools" aria-label="Herramientas">
+      <button id="overview" class="icon" aria-label="Vista general" title="Vista general">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" /></svg>
+      </button>
+      <button id="reopen" class="icon" aria-label="Abrir otro CSV" title="Abrir otro CSV">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>
+      </button>
+      <button id="theme" class="icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /><path class="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4" /></svg>
+      </button>
+    </nav>
+    <p id="notice" role="alert" hidden></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
