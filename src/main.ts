@@ -35,8 +35,10 @@ function freeArea(): Area {
   const area = { left: 0, top: 0, right: width, bottom: height }
   if (isLanding()) {
     const intro = $('intro').getBoundingClientRect()
-    if (intro.width > width * 0.6) area.bottom = titleBox().top - top - 12
-    else area.left = intro.right
+    if (intro.width > width * 0.6) {
+      area.top = $('tools').getBoundingClientRect().bottom - top
+      area.bottom = titleBox().top - top - 12
+    } else area.left = intro.right
     return area
   }
   const [bar, modes, timeline, roles, sheet] = [query, $('modes'), $('timeline'), $('roles'), card].map((e) => e.getBoundingClientRect())

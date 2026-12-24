@@ -20,13 +20,13 @@ h1, h2, h3 { text-wrap: balance; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 button, input { font: inherit; color: inherit; }
-button, .actions a, summary, #modes span, #role-list label { cursor: pointer; transition: background-color 0.18s, color 0.18s, opacity 0.18s; }
+button, .icon, .actions a, summary, #modes span, #role-list label { cursor: pointer; transition: background-color 0.18s, color 0.18s, opacity 0.18s; }
 button, .actions a { padding: 9px 16px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 500; text-decoration: none; }
 button:hover, .actions a:hover { background: var(--hover); }
 button.primary { background: var(--ink); color: var(--paper); }
 button.primary:hover { opacity: 0.85; }
-button.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; color: var(--muted); }
-button.icon:hover { background: var(--surface); color: var(--ink); }
+.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 8px; background: none; color: var(--muted); }
+.icon:hover { background: var(--surface); color: var(--ink); }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible, #modes input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -61,7 +61,7 @@ button.icon:hover { background: var(--surface); color: var(--ink); }
 body.landing { height: auto; min-height: 100dvh; overflow: hidden auto; }
 .landing #graph { position: absolute; inset: 0 0 auto; height: 100dvh; pointer-events: none; }
 .landing #tools { position: absolute; }
-.landing :is(#overview, #reopen) { display: none; }
+.landing :is(#overview, #reopen), body:not(.landing) .profile { display: none; }
 #intro { position: relative; display: grid; align-content: center; gap: 20px; width: min(600px, 48vw); min-height: 100dvh; padding: 24px 0 24px clamp(20px, 6vw, 96px); }
 #intro h1 { font-size: clamp(36px, 4.4vw, 60px); font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; }
 #intro > p { max-width: 40ch; font-size: 18px; }
@@ -140,7 +140,7 @@ body.landing { height: auto; min-height: 100dvh; overflow: hidden auto; }
   #modes { top: 66px; left: 16px; translate: none; }
 }
 @media (pointer: coarse), (max-width: 700px) {
-  button.icon { width: 44px; height: 44px; }
+  .icon { width: 44px; height: 44px; }
   #query { height: 44px; font-size: 16px; }
   #modes span { padding: 9px 16px; }
   .person { padding: 9px 8px; }
@@ -157,7 +157,7 @@ body.landing { height: auto; min-height: 100dvh; overflow: hidden auto; }
   #moment strong { font-size: 14px; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  #intro { width: auto; padding: 260px 20px 28px; align-content: end; gap: 14px; }
+  #intro { width: auto; padding: 290px 20px 28px; align-content: end; gap: 14px; }
   #intro h1 { font-size: 36px; }
   #intro > p { font-size: 17px; }
   #card { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 46dvh; border-radius: 14px 14px 0 0; z-index: 10; }
