@@ -6,13 +6,19 @@
   --surface: light-dark(#f4f4f5, #27272a);
   --line: light-dark(#dcdce0, #3b3b40);
   --hover: light-dark(#e9e9eb, #333337);
+  --ui: 1; /* escala de textos y controles: el grafo ya crece con la pantalla */
   font: 400 15px/1.5 'Inter Variable', system-ui, sans-serif;
   font-feature-settings: 'cv11', 'ss03';
 }
 /* En el CSS y no desde JS: al compilar, light-dark() solo sigue los color-scheme declarados aquí. */
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
+@media (min-width: 1700px) and (min-height: 850px) { :root { --ui: 1.2; } }
+@media (min-width: 2100px) and (min-height: 1000px) { :root { --ui: 1.4; } }
+@media (min-width: 2500px) and (min-height: 1200px) { :root { --ui: 1.65; } }
+@media (min-width: 3200px) and (min-height: 1500px) { :root { --ui: 2; } }
 * { box-sizing: border-box; }
+#intro, #hud, #tools, #notice { zoom: var(--ui); }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100dvh; overflow: hidden; background: var(--paper); color: var(--ink); }
 h1, h2, h3, p { margin: 0; }
@@ -35,15 +41,15 @@ button.primary:hover { opacity: 0.85; }
 #graph { position: fixed; inset: 0; }
 .labels { position: absolute !important; inset: 0; pointer-events: none; }
 .label {
-  font-size: 13px;
+  font-size: calc(13px * var(--ui));
   line-height: 1.2;
   white-space: nowrap;
   text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper);
   animation: appear 0.25s ease-out;
 }
 .label.nucleus { font-weight: 550; }
-.label.electron { font-size: 12px; color: var(--muted); }
-.label.picked { font-size: 15px; font-weight: 600; color: var(--ink); }
+.label.electron { font-size: calc(12px * var(--ui)); color: var(--muted); }
+.label.picked { font-size: calc(15px * var(--ui)); font-weight: 600; color: var(--ink); }
 @keyframes appear { from { opacity: 0; } }
 .float-tooltip-kap {
   z-index: 5;
@@ -51,7 +57,7 @@ button.primary:hover { opacity: 0.85; }
   border-radius: 6px !important;
   background: var(--ink) !important;
   color: var(--paper) !important;
-  font: 400 13px/1.4 'Inter Variable', sans-serif !important;
+  font: 400 calc(13px * var(--ui))/1.4 'Inter Variable', sans-serif !important;
 }
 .float-tooltip-kap b { font-weight: 600; }
 
@@ -62,7 +68,7 @@ body.landing { height: auto; min-height: 100dvh; overflow: hidden auto; }
 .landing #graph { position: absolute; inset: 0 0 auto; height: 100dvh; pointer-events: none; }
 .landing #tools { position: absolute; }
 .landing :is(#overview, #reopen), body:not(.landing) .profile { display: none; }
-#intro { position: relative; display: grid; align-content: center; gap: 20px; width: min(600px, 48vw); min-height: 100dvh; padding: 24px 0 24px clamp(20px, 6vw, 96px); }
+#intro { position: relative; display: grid; align-content: center; gap: 20px; width: min(700px, 48vw); min-height: calc(100dvh / var(--ui)); padding: 24px 0 24px clamp(20px, 6vw, 96px); }
 #intro h1 { font-size: clamp(36px, 4.4vw, 60px); font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; }
 #intro > p { max-width: 40ch; font-size: 18px; }
 #intro .hint, #intro details { max-width: 52ch; font-size: 14px; color: var(--muted); }
@@ -86,14 +92,14 @@ body.landing { height: auto; min-height: 100dvh; overflow: hidden auto; }
 #search { top: 16px; left: 16px; width: 300px; z-index: 20; }
 #query { width: 100%; height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--surface); }
 #query::placeholder { color: var(--muted); opacity: 1; }
-#results:not(:empty) { margin-top: 6px; padding: 6px; border-radius: 10px; background: var(--surface); max-height: 60dvh; overflow: auto; }
+#results:not(:empty) { margin-top: 6px; padding: 6px; border-radius: 10px; background: var(--surface); max-height: calc(60dvh / var(--ui)); overflow: auto; }
 #results p { padding: 6px 8px; color: var(--muted); font-size: 13px; }
 #modes { top: 16px; left: 50%; translate: -50%; display: flex; margin: 0; padding: 3px; border: 0; border-radius: 8px; background: var(--surface); }
 #modes input { position: absolute; opacity: 0; }
 #modes span { display: block; padding: 6px 14px; border-radius: 6px; line-height: 22px; color: var(--muted); }
 #modes span:hover { color: var(--ink); }
 #modes input:checked + span { background: var(--paper); color: var(--ink); font-weight: 500; }
-#roles { left: 16px; bottom: 92px; width: 238px; max-height: calc(100dvh - 200px); overflow: auto; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--paper) 85%, transparent); font-size: 13px; }
+#roles { left: 16px; bottom: 92px; width: 238px; max-height: calc(100dvh / var(--ui) - 200px); overflow: auto; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--paper) 85%, transparent); font-size: 13px; }
 #roles summary { padding: 4px 0; color: var(--muted); }
 #role-list label { display: flex; align-items: center; gap: 9px; padding: 3px 0; }
 #role-list input { position: absolute; opacity: 0; }
@@ -117,7 +123,7 @@ body.landing { height: auto; min-height: 100dvh; overflow: hidden auto; }
 #moment { flex: none; width: 172px; font-size: 13px; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
 #moment strong { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
 
-#card { top: 68px; right: 16px; width: 310px; max-height: calc(100dvh - 168px); overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; border-radius: 12px; background: var(--surface); }
+#card { top: 68px; right: 16px; width: 310px; max-height: calc(100dvh / var(--ui) - 168px); overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; border-radius: 12px; background: var(--surface); }
 #card > * { flex: none; }
 #card h2 { padding-right: 34px; font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 #card h3 { margin-top: 14px; font-size: 13px; font-weight: 500; color: var(--muted); }

@@ -277,11 +277,12 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
     const scale = height / 2 / Math.tan(((camera as PerspectiveCamera).fov * Math.PI) / 360)
     const gaps = new Map<Node, number>() // del centro del disco al rótulo, en píxeles
     const origin = element.getBoundingClientRect()
+    const ui = +getComputedStyle(element).getPropertyValue('--ui')
     const boxes = covered().map((r): [left: number, top: number, right: number, bottom: number] =>
       [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top])
     const chosen = new Set<Node>()
     const radius = (extent * scale) / camera.position.length() // del grafo entero, en píxeles
-    const limit = Math.min(width < 700 ? 16 : 44, Math.max(5, Math.round(radius ** 2 / 1200)))
+    const limit = Math.min(width < 700 ? 16 : 44, Math.max(5, Math.round((radius / ui) ** 2 / 1200)))
     for (const n of wanted) {
       if (chosen.size >= limit) break
       if (chosen.has(n)) continue
@@ -290,8 +291,8 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
       if (point.z > 1 || Math.abs(point.x) > 1.05 || Math.abs(point.y) > 1.05) continue
       const x = ((point.x + 1) / 2) * width
       const y = ((1 - point.y) / 2) * height
-      const half = textOf(n).length * (n.contact ? 3.4 : 4) + 6
-      const box: (typeof boxes)[number] = [x - half, y + gap - 2, x + half, y + gap + 18]
+      const half = (textOf(n).length * (n.contact ? 3.4 : 4) + 6) * ui
+      const box: (typeof boxes)[number] = [x - half, y + gap - 2, x + half, y + gap + 18 * ui]
       if (n !== picked && (box[0] < 0 || box[2] > width)) continue
       if (boxes.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue
       boxes.push(box)
