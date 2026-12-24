@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseContacts } from './contacts.ts'
-import { buildLayout, placeAt } from './layout.ts'
+import { buildLayout, placeAt, frame } from './layout.ts'
 import { sampleCsv } from './sample.ts'
 
 const contacts = parseContacts(sampleCsv(600))
@@ -42,4 +42,15 @@ test('funciona con un solo contacto', () => {
   const { places, extent } = buildLayout(contacts.slice(0, 1), 'company')
   assert.equal(places.length, 1)
   assert.ok(Number.isFinite(extent) && extent > 0)
+})
+
+test('el encuadre centra el grafo en la zona libre y lo aleja si hay menos sitio', () => {
+  const all = frame(1000, 1000, { left: 0, top: 0, right: 1000, bottom: 1000 })
+  assert.deepEqual(all, { zoom: 1.1, x: 0, y: 0 })
+  const above = frame(400, 800, { left: 0, top: 100, right: 400, bottom: 300 })
+  assert.deepEqual([above.x, above.y], [0, 200])
+  assert.ok(above.zoom > 3 * all.zoom)
+  const beside = frame(1000, 500, { left: 0, top: 0, right: 600, bottom: 500 })
+  assert.equal(beside.x, 200)
+  assert.ok(Number.isFinite(frame(300, 300, { left: 0, top: 200, right: 300, bottom: 150 }).zoom))
 })

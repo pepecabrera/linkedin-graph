@@ -109,3 +109,16 @@ export function buildLayout(contacts: Contact[], mode: Mode): Layout {
   })
   return { groups, places, extent: Math.sqrt(outer) }
 }
+
+export interface Area { left: number; top: number; right: number; bottom: number }
+
+/** Encaja el grafo en la zona libre de un lienzo: cuánto alejar la cámara y cuántos píxeles desplazar la imagen. */
+export function frame(width: number, height: number, free: Area) {
+  const w = Math.max(free.right - free.left, 80)
+  const h = Math.max(free.bottom - free.top, 80)
+  return {
+    zoom: Math.max((0.95 * height) / h, (1.1 * height) / w),
+    x: width / 2 - (free.left + free.right) / 2,
+    y: height / 2 - (free.top + free.bottom) / 2,
+  }
+}

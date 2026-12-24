@@ -2,7 +2,7 @@ import '@fontsource-variable/inter'
 import './style.css'
 import { decodeCsv, fold, parseContacts, ROLES, type Contact, type RoleId } from './contacts.ts'
 import { createGraph, type Target } from './graph.ts'
-import type { Mode } from './layout.ts'
+import type { Area, Mode } from './layout.ts'
 import { sampleCsv } from './sample.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -26,7 +26,33 @@ const systemDark = matchMedia('(prefers-color-scheme: dark)')
 const isDark = () => (localStorage.getItem('theme') ?? (systemDark.matches ? 'dark' : 'light')) === 'dark'
 document.documentElement.dataset.theme = localStorage.getItem('theme') ?? ''
 
-const graph = createGraph($('graph'), select)
+const isLanding = () => document.body.classList.contains('landing')
+const titleBox = () => $('intro').querySelector('h1')!.getBoundingClientRect()
+
+/** Zona del lienzo que dejan libre el texto de la portada o los controles y la ficha. */
+function freeArea(): Area {
+  const { top, width, height } = $('graph').getBoundingClientRect()
+  const area = { left: 0, top: 0, right: width, bottom: height }
+  if (isLanding()) {
+    const intro = $('intro').getBoundingClientRect()
+    if (intro.width > width * 0.6) area.bottom = titleBox().top - top - 12
+    else area.left = intro.right
+    return area
+  }
+  const [bar, modes, timeline, roles, sheet] = [query, $('modes'), $('timeline'), $('roles'), card].map((e) => e.getBoundingClientRect())
+  area.top = Math.max(bar.bottom, modes.bottom)
+  if (timeline.height) area.bottom = timeline.top
+  if (width > 1080 && $<HTMLDetailsElement>('roles').open) area.left = roles.right
+  if (sheet.width > width * 0.6) area.bottom = sheet.top
+  else if (sheet.width) area.right = sheet.left
+  return area
+}
+const coveredAreas = () =>
+  [...(isLanding() ? $('intro').children : [query, $('modes'), $('roles'), $('timeline'), card]), $('tools')]
+    .map((e) => e.getBoundingClientRect())
+    .filter((r) => r.width > 0)
+
+const graph = createGraph($('graph'), select, freeArea, coveredAreas)
 
 function applyTheme() {
   document.documentElement.dataset.theme = localStorage.getItem('theme') ?? ''
@@ -96,8 +122,8 @@ function load(list: Contact[]) {
       return el('label', {}, box, dot(role), el('span', {}, ROLES[role].label), el('b', {}, number.format(counts.get(role)!.length)))
     }),
   )
-  graph.setContacts(list, mode)
   select(null)
+  graph.setContacts(list, mode)
   refresh()
 }
 
@@ -113,15 +139,15 @@ function drawHistogram(months: number[], span: number) {
 function setMode(next: Mode) {
   mode = next
   document.querySelector<HTMLInputElement>(`[name=mode][value=${next}]`)!.checked = true
-  graph.setMode(next)
   showCard(null)
+  graph.setMode(next)
   refresh()
 }
 
 function select(target: Target | null) {
   if (target && 'contact' in target && !isVisible(target.contact)) resetFilters()
+  showCard(target) // antes: su tamaño decide el encuadre
   graph.focus(target)
-  showCard(target)
 }
 
 function resetFilters() {
@@ -235,6 +261,7 @@ function enter() {
   $('intro').hidden = true
   $('hud').hidden = false
   $('graph').removeAttribute('aria-hidden')
+  scrollTo(0, 0)
   graph.overview()
 }
 
@@ -279,7 +306,7 @@ until.oninput = () => {
 }
 query.oninput = search
 $('modes').onchange = (e) => setMode((e.target as HTMLInputElement).value as Mode)
-if (innerWidth < 700) $<HTMLDetailsElement>('roles').open = false
+if (innerWidth < 700 || innerHeight < 500) $<HTMLDetailsElement>('roles').open = false
 
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return
@@ -302,3 +329,7 @@ addEventListener('drop', (e) => {
 })
 
 load(parseContacts(sampleCsv(620)))
+
+// El texto cambia de alto al abrir la ayuda o al llegar la tipografía.
+const resized = new ResizeObserver(() => graph.reframe())
+for (const e of [...$('intro').children, $('roles')]) resized.observe(e)

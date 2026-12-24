@@ -6,7 +6,7 @@ import {
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import { fold, ROLES, type Contact, type RoleId } from './contacts.ts'
-import { buildLayout, orbitPoint, placeAt, random, type Group, type Mode, type Orbit, type Place } from './layout.ts'
+import { buildLayout, frame, orbitPoint, placeAt, random, type Area, type Group, type Mode, type Orbit, type Place } from './layout.ts'
 
 const HIDDEN_LAYER = 1 // ni la cámara ni el puntero ven esta capa
 const DISC = 0.6 // el resto del sprite es margen transparente: amplía la zona sensible al puntero
@@ -31,7 +31,8 @@ interface Node {
 
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`)
 
-export function createGraph(element: HTMLElement, onPick: (target: Target | null) => void) {
+/** `free` es la zona sin controles donde se encuadra el grafo; `covered`, lo que tapa los rótulos. */
+export function createGraph(element: HTMLElement, onPick: (target: Target | null) => void, free: () => Area, covered: () => Area[]) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const labelLayer = new CSS2DRenderer()
   labelLayer.domElement.className = 'labels'
@@ -123,8 +124,31 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
   controls.enableDamping = true
   controls.maxDistance = 9000
   graph.renderer().setPixelRatio(Math.min(devicePixelRatio, 2))
-  const fit = () => graph.width(element.clientWidth).height(element.clientHeight)
-  new ResizeObserver(fit).observe(element)
+  // El lienzo ocupa toda la pantalla; el grafo se lleva a la zona libre desplazando la proyección.
+  let moved = false // si la vista la ha elegido quien mira, un cambio de tamaño no la toca
+  let touching = false
+  controls.addEventListener('start', () => (touching = true))
+  controls.addEventListener('change', () => (moved ||= touching))
+  controls.addEventListener('end', () => (touching = false))
+  const shift = { x: 0, y: 0 }
+  const framing = () => frame(element.clientWidth, element.clientHeight, free())
+  function slide(ease: number) {
+    const { x, y } = framing()
+    shift.x += (x - shift.x) * ease
+    shift.y += (y - shift.y) * ease
+    const { clientWidth: w, clientHeight: h } = element
+    ;(graph.camera() as PerspectiveCamera).setViewOffset(w, h, shift.x, shift.y, w, h)
+  }
+  function reframe(ms = 500) {
+    if (moved) return
+    if (focused) lookAt(focused, ms)
+    else overview(ms)
+  }
+  new ResizeObserver(() => {
+    graph.width(element.clientWidth).height(element.clientHeight)
+    slide(1)
+    reframe(0)
+  }).observe(element)
 
   // Enlaces y órbitas van cada uno en una sola geometría: dos draw calls aunque haya miles.
   const newLines = () => {
@@ -158,6 +182,7 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
     fade = still ? goal : fade + (goal - fade) * 0.14
     for (const [key, material] of discs) if (key.endsWith('false')) material.opacity = fade
     orbits.material.opacity = still ? 1 : orbits.material.opacity + (1 - orbits.material.opacity) * 0.04
+    slide(still ? 1 : 0.14)
     drawBonds()
     if (ticks++ % 12 === 0) placeLabels()
   })
@@ -251,9 +276,12 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
 
     const scale = height / 2 / Math.tan(((camera as PerspectiveCamera).fov * Math.PI) / 360)
     const gaps = new Map<Node, number>() // del centro del disco al rótulo, en píxeles
-    const boxes: [left: number, top: number, right: number, bottom: number][] = []
+    const origin = element.getBoundingClientRect()
+    const boxes = covered().map((r): [left: number, top: number, right: number, bottom: number] =>
+      [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top])
     const chosen = new Set<Node>()
-    const limit = width < 700 ? 16 : 44
+    const radius = (extent * scale) / camera.position.length() // del grafo entero, en píxeles
+    const limit = Math.min(width < 700 ? 16 : 44, Math.max(5, Math.round(radius ** 2 / 1200)))
     for (const n of wanted) {
       if (chosen.size >= limit) break
       if (chosen.has(n)) continue
@@ -264,6 +292,7 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
       const y = ((1 - point.y) / 2) * height
       const half = textOf(n).length * (n.contact ? 3.4 : 4) + 6
       const box: (typeof boxes)[number] = [x - half, y + gap - 2, x + half, y + gap + 18]
+      if (n !== picked && (box[0] < 0 || box[2] > width)) continue
       if (boxes.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue
       boxes.push(box)
       gaps.set(n, gap)
@@ -303,10 +332,24 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
   }
 
   function overview(ms = 1400) {
-    const narrow = Math.max(1, 1.2 / (element.clientWidth / element.clientHeight))
-    const d = extent * narrow
-    const x = element.clientWidth > 1080 ? -d * 0.12 : 0 // deja sitio a la leyenda
-    graph.cameraPosition({ x, y: d * 1.95, z: d * 1.35 }, { x, y: 0, z: d * 0.09 }, still ? 0 : ms)
+    moved = false
+    const { zoom } = framing()
+    const d = extent * zoom
+    const z = (extent * 0.22) / zoom // de cerca, la perspectiva agranda la mitad inferior: se compensa subiéndola
+    graph.cameraPosition({ x: 0, y: d * 1.95, z: z + d * 1.26 }, { x: 0, y: 0, z }, still ? 0 : ms)
+  }
+
+  function lookAt(target: Target, ms = 1200) {
+    moved = false
+    const n = nodeOf(target)!
+    const { x, y, z } = n.group ?? placeAt(n.place!, turn)
+    const distance = ('group' in target ? target.group.radius * 2.4 + 50 : 125) * framing().zoom
+    const away = Math.atan2(z, x) + 0.6 // en diagonal, para que «Tú» no quede justo detrás
+    graph.cameraPosition(
+      { x: x + Math.cos(away) * distance * 0.8, y: y + distance * 0.9, z: z + Math.sin(away) * distance * 0.8 },
+      { x, y, z },
+      still ? 0 : ms,
+    )
   }
 
   function setMode(mode: Mode) {
@@ -336,6 +379,7 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
     setTheme,
     setMode,
     overview,
+    reframe,
     setContacts(list: Contact[], mode: Mode) {
       const rand = random(5)
       contacts = list.map((contact) => node(`contact:${contact.id}`, contact.role, 5.5, { contact, pull: 0.025 + rand() * 0.05 }))
@@ -369,16 +413,12 @@ export function createGraph(element: HTMLElement, onPick: (target: Target | null
       hovered = null
       highlight()
       const n = next && nodeOf(next)
-      if (!n) return
+      if (!n) {
+        if (before) moved = true // al cerrar la ficha se conserva la vista
+        return
+      }
       if (n.contact) resize(n, 8)
-      const { x, y, z } = n.group ?? placeAt(n.place!, turn)
-      const distance = 'group' in next ? next.group.radius * 2.4 + 50 : 125
-      const away = Math.atan2(z, x) + 0.6 // en diagonal, para que «Tú» no quede justo detrás
-      graph.cameraPosition(
-        { x: x + Math.cos(away) * distance * 0.8, y: y + distance * 0.9, z: z + Math.sin(away) * distance * 0.8 },
-        { x, y, z },
-        still ? 0 : 1200,
-      )
+      lookAt(next)
     },
     groupByKey: (key: string) => nuclei.find((n) => n.group!.key === key)?.group,
   }
